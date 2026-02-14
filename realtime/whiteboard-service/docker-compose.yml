@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: whiteboard-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=whiteboard_db
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - whiteboard-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: whiteboard-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - whiteboard-network
+
+  # Uncomment to run the service in Docker
+  # whiteboard-service:
+  #   build: .
+  #   container_name: whiteboard-service
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3007:3007"
+  #   environment:
+  #     - NODE_ENV=development
+  #     - PORT=3007
+  #     - MONGODB_URI=mongodb://mongodb:27017/whiteboard_db
+  #     - REDIS_HOST=redis
+  #     - REDIS_PORT=6379
+  #     - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+  #     - CORS_ORIGIN=http://localhost:3000
+  #   depends_on:
+  #     - mongodb
+  #     - redis
+  #   networks:
+  #     - whiteboard-network
+  #   volumes:
+  #     - ./src:/app/src
+  #     - ./logs:/app/logs
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  whiteboard-network:
+    driver: bridge

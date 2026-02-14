@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "Auth Service API - Complete Testing",
+    "description": "Complete Postman collection for testing OTP-based authentication with email service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5000/auth/test",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["auth", "test"]
+        },
+        "description": "Test if auth service is running"
+      }
+    },
+    {
+      "name": "2. Register User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const response = pm.response.json();",
+              "    pm.environment.set('userId', response.userId);",
+              "    pm.test('User registered successfully', function() {",
+              "        pm.expect(response.message).to.include('registered');",
+              "    });",
+              "} else {",
+              "    pm.test('Registration failed', function() {",
+              "        pm.expect(pm.response.code).to.equal(201);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"securePassword123\",\n  \"role\": \"student\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5000/auth/register",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["auth", "register"]
+        },
+        "description": "Register a new user account"
+      }
+    },
+    {
+      "name": "3. Login (Request OTP)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('OTP requested successfully', function() {",
+              "        const response = pm.response.json();",
+              "        pm.expect(response.message).to.include('OTP sent');",
+              "    });",
+              "    // YOU NEED TO CHECK SERVER CONSOLE FOR THE OTP!",
+              "    console.log('⚠️ CHECK AUTH SERVICE CONSOLE FOR OTP CODE!');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"securePassword123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5000/auth/login",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["auth", "login"]
+        },
+        "description": "Login and request OTP. Check server console for the OTP code!"
+      }
+    },
+    {
+      "name": "4. Verify OTP (Get Tokens)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const response = pm.response.json();",
+              "    pm.environment.set('accessToken', response.tokens.accessToken);",
+              "    pm.environment.set('refreshToken', response.tokens.refreshToken);",
+              "    pm.test('Login successful with valid tokens', function() {",
+              "        pm.expect(response.tokens.accessToken).to.exist;",
+              "        pm.expect(response.tokens.refreshToken).to.exist;",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"otp\": \"PASTE_OTP_FROM_CONSOLE_HERE\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5000/auth/verify-otp",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["auth", "verify-otp"]
+        },
+        "description": "Verify OTP and receive JWT tokens. Replace OTP with the code from server console!"
+      }
+    },
+    {
+      "name": "5. Test Invalid OTP",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"otp\": \"999999\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5000/auth/verify-otp",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["auth", "verify-otp"]
+        },
+        "description": "Test error handling with invalid OTP"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    }
+  ]
+}

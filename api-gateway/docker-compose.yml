@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build: .
+    container_name: rc-api-gateway
+    ports:
+      - '4000:4000'
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - JWT_SECRET=${JWT_SECRET}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      # Use Docker service names instead of localhost
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - ORG_SERVICE_URL=http://org-service:4002
+      - CLASS_SERVICE_URL=http://class-service:4003
+      - WHITEBOARD_SERVICE_URL=http://whiteboard-service:3007
+      - VIDEO_SERVICE_URL=http://video-service:3005
+      - CHAT_SERVICE_URL=http://chat-service:3006
+    depends_on:
+      - auth-service
+      - whiteboard-service
+      - video-service
+      - chat-service
+    restart: unless-stopped
+    networks:
+      - rc-network
+
+  # —— Backend services (reference only — each has its own Dockerfile) ——
+
+  auth-service:
+    build: ../auth/auth-service
+    container_name: rc-auth-service
+    ports:
+      - '4001:4001'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - rc-network
+
+  whiteboard-service:
+    build: ../realtime/whiteboard-service
+    container_name: rc-whiteboard-service
+    ports:
+      - '3007:3007'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - rc-network
+
+  video-service:
+    build: ../realtime/video-service
+    container_name: rc-video-service
+    ports:
+      - '3005:3005'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - rc-network
+
+  chat-service:
+    build: ../realtime/chat-service
+    container_name: rc-chat-service
+    ports:
+      - '3006:3006'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - rc-network
+
+networks:
+  rc-network:
+    driver: bridge

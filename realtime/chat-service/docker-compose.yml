@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  chat-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chat-service
+    ports:
+      - "3006:3006"
+    environment:
+      - NODE_ENV=production
+      - PORT=3006
+      - MONGODB_URI=mongodb://mongo:27017/chat_db
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:3001
+      - MAX_MESSAGE_LENGTH=5000
+      - MAX_FILE_SIZE_MB=10
+      - MESSAGE_RETENTION_DAYS=90
+    depends_on:
+      - mongo
+      - redis
+    networks:
+      - chat-network
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:6
+    container_name: chat-mongo
+    ports:
+      - "27020:27017"
+    volumes:
+      - chat-mongo-data:/data/db
+    networks:
+      - chat-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: chat-redis
+    ports:
+      - "6382:6379"
+    volumes:
+      - chat-redis-data:/data
+    networks:
+      - chat-network
+    restart: unless-stopped
+
+networks:
+  chat-network:
+    driver: bridge
+
+volumes:
+  chat-mongo-data:
+  chat-redis-data:
