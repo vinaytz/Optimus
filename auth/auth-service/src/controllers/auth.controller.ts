@@ -4,6 +4,7 @@ import {
   registerUser,
   loginWithOTP,
   verifyOTPAndLogin,
+  requestOTPForUser,
   teacherLogin,
   inviteTeacher,
   changePassword,
@@ -109,7 +110,31 @@ export const verifyOTP = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: "Login successful",
-      data: { user, tokens },
+      data: {
+        user,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      },
+    });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+/* ================================================================== */
+/*  POST /auth/request-otp                                             */
+/*  Resend / request a fresh OTP for a given email                     */
+/* ================================================================== */
+
+export const requestOTPHandler = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+    const result = await requestOTPForUser(email);
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: { email: result.email },
     });
   } catch (error) {
     handleError(res, error);
@@ -149,7 +174,7 @@ export const teacherLoginHandler = async (req: Request, res: Response) => {
 
 /* ================================================================== */
 /*  POST /auth/invite-teacher                                          */
-/*  Org owner creates a teacher account with temp credentials          */
+/*  Org owner creates a teacher account with credentials               */
 /* ================================================================== */
 
 export const inviteTeacherHandler = async (
@@ -157,7 +182,7 @@ export const inviteTeacherHandler = async (
   res: Response
 ) => {
   try {
-    const { name, email, organizationId } = req.body;
+    const { name, email, password, organizationId } = req.body;
     const invitedByUserId = req.user!.userId;
 
     // Verify the requesting user owns this organization
@@ -166,13 +191,14 @@ export const inviteTeacherHandler = async (
     const { user, tempPassword } = await inviteTeacher({
       name,
       email,
+      password,
       organizationId,
       invitedByUserId,
     });
 
     res.status(201).json({
       success: true,
-      message: "Teacher invited successfully",
+      message: "Teacher created successfully",
       data: {
         userId: user._id,
         email: user.email,

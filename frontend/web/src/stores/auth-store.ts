@@ -27,14 +27,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
 
   login: async (email, password) => {
-    const { data } = await api.post<ApiResponse<{ user: User; accessToken: string; refreshToken: string }>>(
-      '/api/auth/login',
-      { email, password },
-    );
-    const payload = data.data!;
-    localStorage.setItem('accessToken', payload.accessToken);
-    localStorage.setItem('refreshToken', payload.refreshToken);
-    set({ user: payload.user, isAuthenticated: true, isLoading: false });
+    // Login only verifies password and sends OTP — does NOT return tokens
+    await api.post('/api/auth/login', { email, password });
+    // Caller (login-form) should redirect to /verify-otp?email=...
   },
 
   register: async (formData) => {
@@ -47,8 +42,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       { email, otp },
     );
     const payload = data.data!;
-    localStorage.setItem('accessToken', payload.accessToken);
-    localStorage.setItem('refreshToken', payload.refreshToken);
+    // Support both flat and nested response shapes
+    const accessToken = payload.accessToken || (payload as any).tokens?.accessToken;
+    const refreshToken = payload.refreshToken || (payload as any).tokens?.refreshToken;
+    if (accessToken) localStorage.setItem('accessToken', accessToken);
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
     set({ user: payload.user, isAuthenticated: true, isLoading: false });
   },
 

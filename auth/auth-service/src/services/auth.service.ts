@@ -60,6 +60,14 @@ export const registerUser = async (
     console.error("Welcome email failed:", err)
   );
 
+  // Generate and send OTP for email verification
+  const otp = generateOTP();
+  await storeOTP(email, otp);
+  await sendOTPEmail(email, otp).catch((err) =>
+    console.error("Registration OTP email failed:", err)
+  );
+  console.log(`[DEV] OTP for ${email}: ${otp}`);
+
   return { user, message: "Registration successful. Please verify your email." };
 };
 
@@ -112,6 +120,34 @@ export const loginWithOTP = async (
   }
 
   // Generate and send OTP
+  const otp = generateOTP();
+  await storeOTP(email, otp);
+  await sendOTPEmail(email, otp).catch((err) =>
+    console.error("OTP email failed:", err)
+  );
+
+  console.log(`[DEV] OTP for ${email}: ${otp}`);
+
+  return { message: "OTP sent to your email", email };
+};
+
+/* ================================================================== */
+/*  REQUEST OTP (standalone — for resend / after registration)         */
+/* ================================================================== */
+
+export const requestOTPForUser = async (
+  email: string
+): Promise<{ message: string; email: string }> => {
+  const user = await User.findOne({ email });
+  if (!user) {
+    // Don't reveal whether the email exists
+    return { message: "If the email is registered, an OTP has been sent.", email };
+  }
+
+  if (!user.isActive) {
+    throw new AppError("Account is deactivated. Contact support.", 403);
+  }
+
   const otp = generateOTP();
   await storeOTP(email, otp);
   await sendOTPEmail(email, otp).catch((err) =>
@@ -258,6 +294,7 @@ export const teacherLogin = async (
 interface InviteTeacherInput {
   name: string;
   email: string;
+  password?: string; // Optional: if provided, use it; otherwise generate temp
   organizationId: string;
   invitedByUserId: string;
 }
@@ -265,7 +302,7 @@ interface InviteTeacherInput {
 export const inviteTeacher = async (
   input: InviteTeacherInput
 ): Promise<{ user: IUser; tempPassword: string }> => {
-  const { name, email, organizationId, invitedByUserId } = input;
+  const { name, email, password, organizationId, invitedByUserId } = input;
 
   // Check if user already exists
   let user = await User.findOne({ email });
@@ -294,8 +331,8 @@ export const inviteTeacher = async (
     return { user, tempPassword: "(existing account — no new password)" };
   }
 
-  // New user — generate temp password
-  const tempPassword = generateRandomToken().slice(0, 12);
+  // New user — use provided password or generate temp password
+  const tempPassword = password || generateRandomToken().slice(0, 12);
   const hashedPassword = await hash(tempPassword, SALT_ROUNDS);
 
   user = await User.create({
@@ -306,7 +343,7 @@ export const inviteTeacher = async (
     isVerified: true, // org-invited teachers are pre-verified
     isActive: true,
     isInvited: true,
-    mustChangePassword: true,
+    mustChangePassword: password ? false : true, // Only require password change if auto-generated
     invitedBy: invitedByUserId as any,
     organizations: [
       {

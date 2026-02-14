@@ -3,6 +3,7 @@ import {
   register,
   login,
   verifyOTP,
+  requestOTPHandler,
   teacherLoginHandler,
   inviteTeacherHandler,
   changePasswordHandler,
@@ -43,6 +44,9 @@ router.post("/login", loginValidation, validate, login);
 
 // Verify OTP → receive JWT tokens
 router.post("/verify-otp", verifyOTPValidation, validate, verifyOTP);
+
+// Request / Resend OTP
+router.post("/request-otp", requestOTPHandler);
 
 // Teacher direct login (org-issued credentials, no OTP)
 router.post(

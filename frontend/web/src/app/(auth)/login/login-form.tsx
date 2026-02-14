@@ -23,8 +23,8 @@ export function LoginForm() {
     setLoading(true);
     try {
       await login(email, password);
-      toast.success('Welcome back!');
-      router.push('/dashboard');
+      toast.success('OTP sent to your email!');
+      router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Invalid credentials. Please try again.';
       setError(msg);

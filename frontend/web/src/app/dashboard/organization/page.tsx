@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { RoleGuard } from '@/components/auth/role-guard';
 import { Card, CardContent, Button, Badge, Input, Spinner, Separator } from '@/components/ui';
 import { Building2, Users, Mail, Plus, Trash2, Shield, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -16,6 +17,14 @@ interface Org {
 }
 
 export default function OrganizationPage() {
+  return (
+    <RoleGuard allowedRoles={['org_owner']}>
+      <OrganizationPageContent />
+    </RoleGuard>
+  );
+}
+
+function OrganizationPageContent() {
   const [org, setOrg] = useState<Org | null>(null);
   const [loading, setLoading] = useState(true);
 

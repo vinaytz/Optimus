@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { RoleGuard } from '@/components/auth/role-guard';
 import { Card, CardContent, Button, Badge, Input, Spinner, Separator } from '@/components/ui';
 import { UserPlus, Mail, Shield, Trash2, Users, Copy, CheckCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -15,9 +16,19 @@ interface Teacher {
 }
 
 export default function TeachersPage() {
+  return (
+    <RoleGuard allowedRoles={['org_owner']}>
+      <TeachersPageContent />
+    </RoleGuard>
+  );
+}
+
+function TeachersPageContent() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
+  const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
   const [inviting, setInviting] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
 
@@ -47,15 +58,29 @@ export default function TeachersPage() {
 
   const inviteTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteEmail) return;
+    if (!inviteName || !inviteEmail || !invitePassword) {
+      toast.error('Please fill all fields');
+      return;
+    }
+    if (invitePassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
     setInviting(true);
     try {
-      await api.post('/api/auth/invite-teacher', { email: inviteEmail });
-      toast.success(`Invitation sent to ${inviteEmail}`);
+      const { data } = await api.post('/api/auth/invite-teacher', { 
+        name: inviteName,
+        email: inviteEmail,
+        password: invitePassword
+      });
+      toast.success(`Teacher ${inviteName} created successfully!`);
+      setInviteName('');
       setInviteEmail('');
+      setInvitePassword('');
       setShowInvite(false);
+      loadTeachers(); // Reload the list
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to send invite');
+      toast.error(err.response?.data?.message || 'Failed to create teacher');
     } finally {
       setInviting(false);
     }
@@ -66,10 +91,10 @@ export default function TeachersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-heading-2 text-surface-950">Teachers</h1>
-          <p className="text-body-sm text-surface-500 mt-1">Manage teachers in your organization</p>
+          <p className="text-body-sm text-surface-500 mt-1">Create and manage teachers in your organization</p>
         </div>
         <Button onClick={() => setShowInvite(!showInvite)}>
-          <UserPlus className="h-4 w-4" /> Invite Teacher
+          <UserPlus className="h-4 w-4" /> Create Teacher
         </Button>
       </div>
 
@@ -77,23 +102,47 @@ export default function TeachersPage() {
       {showInvite && (
         <Card className="border-brand-200 bg-brand-50/30">
           <CardContent className="p-5">
-            <form onSubmit={inviteTeacher} className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1">
-                <Input
-                  placeholder="teacher@example.com"
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  leftIcon={<Mail className="h-4 w-4" />}
-                  required
-                />
+            <h3 className="text-heading-4 text-surface-900 mb-4">Create New Teacher Account</h3>
+            <form onSubmit={inviteTeacher} className="space-y-4">
+              <Input
+                label="Full Name"
+                placeholder="John Doe"
+                type="text"
+                value={inviteName}
+                onChange={(e) => setInviteName(e.target.value)}
+                leftIcon={<UserPlus className="h-4 w-4" />}
+                required
+              />
+              <Input
+                label="Email"
+                placeholder="teacher@example.com"
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                leftIcon={<Mail className="h-4 w-4" />}
+                required
+              />
+              <Input
+                label="Password"
+                placeholder="Minimum 8 characters"
+                type="password"
+                value={invitePassword}
+                onChange={(e) => setInvitePassword(e.target.value)}
+                leftIcon={<Shield className="h-4 w-4" />}
+                hint="Teacher will use this to login"
+                required
+              />
+              <div className="flex gap-3">
+                <Button type="submit" loading={inviting} className="flex-1">
+                  Create Teacher
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setShowInvite(false)}>
+                  Cancel
+                </Button>
               </div>
-              <Button type="submit" loading={inviting} className="shrink-0">
-                Send Invite
-              </Button>
             </form>
-            <p className="text-caption text-surface-500 mt-2">
-              An email with registration instructions will be sent to the teacher.
+            <p className="text-caption text-surface-500 mt-3">
+              The teacher can login immediately with the provided email and password. They'll be able to create and manage classes in your organization.
             </p>
           </CardContent>
         </Card>

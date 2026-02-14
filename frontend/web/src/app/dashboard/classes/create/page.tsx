@@ -3,12 +3,21 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
+import { RoleGuard } from '@/components/auth/role-guard';
 import { Card, CardContent, CardHeader, CardTitle, Button, Input, Separator } from '@/components/ui';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 
 export default function CreateClassPage() {
+  return (
+    <RoleGuard allowedRoles={['teacher']}>
+      <CreateClassPageContent />
+    </RoleGuard>
+  );
+}
+
+function CreateClassPageContent() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({

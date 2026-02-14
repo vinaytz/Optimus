@@ -40,10 +40,8 @@ const getNavItems = (role?: string) => {
   if (role === 'org_owner') {
     return [
       ...base,
-      { href: '/dashboard/organization', label: 'Organization', icon: Building2 },
-      { href: '/dashboard/teachers', label: 'Teachers', icon: Users },
-      { href: '/dashboard/classes', label: 'Classes', icon: GraduationCap },
-      { href: '/dashboard/sessions', label: 'Sessions', icon: Calendar },
+      { href: '/dashboard/organization', label: 'My Organization', icon: Building2 },
+      { href: '/dashboard/teachers', label: 'Manage Teachers', icon: Users },
       { href: '/dashboard/billing', label: 'Billing & Revenue', icon: BarChart3 },
     ];
   }
@@ -58,8 +56,8 @@ const getNavItems = (role?: string) => {
   // student
   return [
     ...base,
-    { href: '/dashboard/classes', label: 'Browse Classes', icon: GraduationCap },
-    { href: '/dashboard/enrolled', label: 'My Enrollment', icon: BookOpen },
+    { href: '/dashboard/organizations', label: 'Organizations', icon: Building2 },
+    { href: '/dashboard/enrolled', label: 'My Classes', icon: GraduationCap },
     { href: '/dashboard/payments', label: 'Payments', icon: CreditCard },
   ];
 };
